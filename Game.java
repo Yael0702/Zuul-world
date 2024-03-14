@@ -1,97 +1,115 @@
-/**
- * @author  Michael Kolling and David J. Barnes
- * @version 1.0 (February 2002)
- */
+import java.util.*;
 
-public class Game 
-{
+/**
+ * Esta clase representa el juego principal.
+ * 
+ * Author: Michael Kolling and David J. Barnes
+ * Version: 1.0 (February 2002)
+ */
+public class Game {
     private Parser parser;
     private Room currentRoom;
         
     /**
-     * Create the game and initialise its internal map.
+     * Constructor para objetos de la clase Game.
      */
-    public Game() 
-    {
+    public Game() {
         createRooms();
         parser = new Parser();
     }
 
     /**
-     * Create all the rooms and link their exits together.
+     * Crea las habitaciones y las inicializa.
      */
-    private void createRooms()
-    {
-        Room outside, theatre, pub, lab, office;
-      
-        // create the rooms
+    private void createRooms() {
+        // Creación de las habitaciones
+        Room outside, theatre, pub, lab, office, bus, gym, subdivision, bicycle, library;
         outside = new Room("outside the main entrance of the university");
         theatre = new Room("in a lecture theatre");
         pub = new Room("in the campus pub");
         lab = new Room("in a computing lab");
         office = new Room("in the computing admin office");
-        
-        // initialise room exits
+        bus = new Room("Junction before the bus site");
+        gym = new Room("Inside the gym");
+        subdivision = new Room("Residential neighborhood");
+        bicycle = new Room("bicycle station");
+        library = new Room("In the heart of the library");
+
+        // Inicialización de las salidas de las habitaciones
         outside.setExits(null, theatre, lab, pub);
         theatre.setExits(null, null, null, outside);
         pub.setExits(null, outside, null, null);
         lab.setExits(outside, office, null, null);
         office.setExits(null, null, null, lab);
+        bus.setExits(null, gym, bicycle, subdivision);
+        gym.setExits(null, null, null, bus);
+        subdivision.setExits(null, bus, null, null);
+        bicycle.setExits(bus, library, null, null);
+        library.setExits(null, null, null, bicycle);
 
-        currentRoom = outside;  // start game outside
+        currentRoom = outside;  // Comienza el juego fuera
     }
 
     /**
-     *  Main play routine.  Loops until end of play.
+     * Método principal para jugar.
      */
-    public void play() 
-    {            
+    public void play() {            
         printWelcome();
-
-        // Enter the main command loop.  Here we repeatedly read commands and
-        // execute them until the game is over.
                 
         boolean finished = false;
-        while (! finished) {
+        while (!finished) {
             Command command = parser.getCommand();
             finished = processCommand(command);
         }
-        System.out.println("Thank you for playing.  Good bye.");
+        System.out.println("Thanks for playing. Goodbye!");
     }
 
     /**
-     * Print out the opening message for the player.
+     * Imprime el mensaje de bienvenida al juego.
      */
-    private void printWelcome()
-    {
+    private void printWelcome() {
         System.out.println();
         System.out.println("Welcome to the World of Zuul!");
         System.out.println("Type 'help' if you need help.");
         System.out.println();
         System.out.println("You are " + currentRoom.getDescription());
         System.out.print("Exits: ");
-        if(currentRoom.northExit != null)
+        if (currentRoom.getExit("north") != null)
             System.out.print("north ");
-        if(currentRoom.eastExit != null)
+        if (currentRoom.getExit("east") != null)
             System.out.print("east ");
-        if(currentRoom.southExit != null)
+        if (currentRoom.getExit("south") != null)
             System.out.print("south ");
-        if(currentRoom.westExit != null)
+        if (currentRoom.getExit("west") != null)
             System.out.print("west ");
         System.out.println();
     }
 
     /**
-     * Given a command, process (that is: execute) the command.
-     * If this command ends the game, true is returned, otherwise false is
-     * returned.
+     * Imprime la información de la ubicación actual.
      */
-    private boolean processCommand(Command command) 
-    {
+    private void printLocationInfo() {
+        System.out.println("You are " + currentRoom.getDescription());
+        System.out.print("Exits: ");
+        if (currentRoom.getExit("north") != null)
+            System.out.print("north ");
+        if (currentRoom.getExit("east") != null)
+            System.out.print("east ");
+        if (currentRoom.getExit("south") != null)
+            System.out.print("south ");
+        if (currentRoom.getExit("west") != null)
+            System.out.print("west ");
+        System.out.println();
+    }
+
+    /**
+     * Procesa el comando introducido por el usuario.
+     */
+    private boolean processCommand(Command command) {
         boolean wantToQuit = false;
 
-        if(command.isUnknown()) {
-            System.out.println("I don't know what you mean...");
+        if (command.isUnknown()) {
+            System.out.println("I don't understand that command...");
             return false;
         }
 
@@ -106,77 +124,44 @@ public class Game
         return wantToQuit;
     }
 
-    // implementations of user commands:
-
     /**
-     * Print out some help information.
-     * Here we print some stupid, cryptic message and a list of the 
-     * command words.
+     * Imprime información de ayuda.
      */
-    private void printHelp() 
-    {
-        System.out.println("You are lost. You are alone. You wander");
-        System.out.println("around at the university.");
-        System.out.println();
-        System.out.println("Your command words are:");
-        System.out.println("   go quit help");
+    private void printHelp() {
+        System.out.println("Feeling lost? Remember these commands:");
+        System.out.println("   go: navigate to a different location");
+        System.out.println("   quit: exit the game");
+        System.out.println("   help: display this message");
     }
 
-    /** 
-     * Try to go to one direction. If there is an exit, enter
-     * the new room, otherwise print an error message.
+    /**
+     * Intenta moverse en una dirección.
      */
-    private void goRoom(Command command) 
-    {
-        if(!command.hasSecondWord()) {
-            // if there is no second word, we don't know where to go...
+    private void goRoom(Command command) {
+        if (!command.hasSecondWord()) {
             System.out.println("Go where?");
             return;
         }
 
         String direction = command.getSecondWord();
-
-        // Try to leave current room.
-        Room nextRoom = null;
-        if(direction.equals("north"))
-            nextRoom = currentRoom.northExit;
-        if(direction.equals("east"))
-            nextRoom = currentRoom.eastExit;
-        if(direction.equals("south"))
-            nextRoom = currentRoom.southExit;
-        if(direction.equals("west"))
-            nextRoom = currentRoom.westExit;
+        Room nextRoom = currentRoom.getExit(direction);
 
         if (nextRoom == null)
-            System.out.println("There is no door!");
-        else {
+            System.out.println("There's no way in that direction!");
+        else
             currentRoom = nextRoom;
-            System.out.println("You are " + currentRoom.getDescription());
-            System.out.print("Exits: ");
-            if(currentRoom.northExit != null)
-                System.out.print("north ");
-            if(currentRoom.eastExit != null)
-                System.out.print("east ");
-            if(currentRoom.southExit != null)
-                System.out.print("south ");
-            if(currentRoom.westExit != null)
-                System.out.print("west ");
-            System.out.println();
-        }
+
+        printLocationInfo();
     }
 
-    /** 
-     * "Quit" was entered. Check the rest of the command to see
-     * whether we really quit the game. Return true, if this command
-     * quits the game, false otherwise.
+    /**
+     * Procesa el comando "quit".
      */
-    private boolean quit(Command command) 
-    {
-        if(command.hasSecondWord()) {
+    private boolean quit(Command command) {
+        if (command.hasSecondWord()) {
             System.out.println("Quit what?");
             return false;
-        }
-        else
-            return true;  // signal that we want to quit
+        } else
+            return true;
     }
 }
